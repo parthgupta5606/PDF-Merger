@@ -416,6 +416,49 @@
         {% endif %}
 
 
+        <hr>
+
+        <h2>Overall Forensic Risk Assessment</h2>
+
+        <div style="border: 1px solid #ccc; padding: 20px; margin: 15px 0; border-radius: 10px;">
+
+            <h3>
+                Risk Level:
+                {{ report.risk_assessment.level }}
+            </h3>
+
+            <h2>
+                {{ report.risk_assessment.score }} / 100
+            </h2>
+
+            <p>
+                Total indicators:
+                {{ report.risk_assessment.total_indicators }}
+            </p>
+
+            <h4>Reasons for Assessment</h4>
+
+            <ul>
+                {% for reason in report.risk_assessment.reasons %}
+                <li>{{ reason }}</li>
+                {% endfor %}
+            </ul>
+
+            <p style="font-size: 13px; color: #666;">
+                This score is based on heuristic checks and detected indicators.
+                It does not establish whether a document is authentic,
+                fraudulent or malicious.
+            </p>
+
+        </div>
+        <div style="text-align: center; margin: 25px 0;">
+            <a href="{{ url_for('integrity.download_forensic_report', report_id=report.report_id) }}"
+                class="download-report-btn">
+                Download Forensic Report
+            </a>
+        </div>
+
+
         {% endif %}
 
     </main>
