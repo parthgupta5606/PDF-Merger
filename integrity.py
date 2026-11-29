@@ -232,6 +232,113 @@ def analyze_font_formatting(document):
     }
 
 
+def analyze_text_overlays(document):
+
+    findings = []
+    duplicate_count = 0
+    overlap_count = 0
+
+    for page_number, page in enumerate(document):
+
+        page_data = page.get_text("dict")
+        spans = []
+
+        for block in page_data["blocks"]:
+
+            if "lines" not in block:
+                continue
+
+            for line in block["lines"]:
+                for span in line["spans"]:
+
+                    text = span["text"].strip()
+
+                    if not text:
+                        continue
+
+                    rect = pymupdf.Rect(span["bbox"])
+
+                    if rect.is_empty or rect.is_infinite:
+                        continue
+
+                    spans.append({
+                        "text": text,
+                        "rect": rect
+                    })
+
+        # Compare text spans on the same page
+        for i in range(len(spans)):
+
+            for j in range(i + 1, len(spans)):
+
+                first = spans[i]
+                second = spans[j]
+
+                intersection = first["rect"] & second["rect"]
+
+                if intersection.is_empty:
+                    continue
+
+                first_area = first["rect"].get_area()
+                second_area = second["rect"].get_area()
+
+                smaller_area = min(first_area, second_area)
+
+                if smaller_area <= 0:
+                    continue
+
+                overlap_ratio = (
+                    intersection.get_area() / smaller_area
+                )
+
+                if overlap_ratio >= 0.8:
+
+                    if first["text"].casefold() == second["text"].casefold():
+
+                        duplicate_count += 1
+                        finding_type = "Duplicate Text"
+
+                        description = (
+                            "Similar text appears more than once "
+                            "at nearly the same position."
+                        )
+
+                    else:
+
+                        overlap_count += 1
+                        finding_type = "Overlapping Text"
+
+                        description = (
+                            "Two different text spans occupy "
+                            "substantially overlapping positions."
+                        )
+
+                    findings.append({
+                        "page": page_number + 1,
+                        "type": finding_type,
+                        "text_1": first["text"][:100],
+                        "text_2": second["text"][:100],
+                        "overlap": round(overlap_ratio * 100, 2),
+                        "description": description
+                    })
+
+                    if len(findings) >= 100:
+                        break
+
+            if len(findings) >= 100:
+                break
+
+        if len(findings) >= 100:
+            break
+
+    return {
+        "findings": findings,
+        "finding_count": len(findings),
+        "duplicate_count": duplicate_count,
+        "overlap_count": overlap_count
+    }
+
+
 @integrity_bp.route("/integrity", methods=["GET", "POST"])
 def integrity_home():
 
@@ -281,8 +388,10 @@ def integrity_home():
                 structure = analyze_pdf_structure(document)
                 font_analysis = analyze_font_formatting(document)
                 action_analysis = analyze_pdf_actions(document)
+                text_analysis = analyze_text_overlays(document)
 
                 report = {
+                    "text_analysis": text_analysis,
                     "action_analysis": action_analysis,
                     "font_analysis": font_analysis,
                     "structure": structure,

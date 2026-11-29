@@ -165,7 +165,7 @@
 
         {% endfor %}
 
-                {% else %}
+        {% else %}
 
         <p>No formatting anomalies detected by these checks.</p>
 
@@ -183,25 +183,73 @@
 
         {% if report.action_analysis.findings %}
 
-            {% for item in report.action_analysis.findings %}
+        {% for item in report.action_analysis.findings %}
 
-            <div style="border: 1px solid #ccc; padding: 10px; margin: 10px 0;">
+        <div style="border: 1px solid #ccc; padding: 10px; margin: 10px 0;">
 
-                <h4>{{ item.type }}</h4>
+            <h4>{{ item.type }}</h4>
 
-                <p><strong>Location:</strong> {{ item.location }}</p>
+            <p><strong>Location:</strong> {{ item.location }}</p>
 
-                <p><strong>Risk:</strong> {{ item.risk }}</p>
+            <p><strong>Risk:</strong> {{ item.risk }}</p>
 
-                <p>{{ item.description }}</p>
+            <p>{{ item.description }}</p>
 
-            </div>
+        </div>
 
-            {% endfor %}
+        {% endfor %}
 
         {% else %}
 
-            <p>No suspicious action references detected.</p>
+        <p>No suspicious action references detected.</p>
+
+        {% endif %}
+
+
+        <hr>
+
+        <h3>Text Overlay & Duplicate Text Analysis</h3>
+
+        <p>
+            <strong>Total findings:</strong>
+            {{ report.text_analysis.finding_count }}
+        </p>
+
+        <p>
+            <strong>Duplicate text findings:</strong>
+            {{ report.text_analysis.duplicate_count }}
+        </p>
+
+        <p>
+            <strong>Overlapping text findings:</strong>
+            {{ report.text_analysis.overlap_count }}
+        </p>
+
+        {% if report.text_analysis.findings %}
+
+        {% for item in report.text_analysis.findings %}
+
+        <div style="border: 1px solid #ccc; padding: 10px; margin: 10px 0;">
+
+            <h4>{{ item.type }}</h4>
+
+            <p><strong>Page:</strong> {{ item.page }}</p>
+
+            <p><strong>First text:</strong> {{ item.text_1 }}</p>
+
+            <p><strong>Second text:</strong> {{ item.text_2 }}</p>
+
+            <p><strong>Overlap:</strong> {{ item.overlap }}%</p>
+
+            <p>{{ item.description }}</p>
+
+        </div>
+
+        {% endfor %}
+
+        {% else %}
+
+        <p>No significant text overlaps or duplicates detected.</p>
 
         {% endif %}
 
