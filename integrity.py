@@ -1,6 +1,6 @@
-
 import os
 import uuid
+import hashlib
 from pathlib import Path
 from collections import Counter
 from statistics import median
@@ -339,6 +339,102 @@ def analyze_text_overlays(document):
     }
 
 
+def analyze_image_forensics(document):
+
+    images = []
+    image_hashes = {}
+    duplicate_count = 0
+
+    for page_number, page in enumerate(document):
+
+        for image_info in page.get_images(full=True):
+
+            xref = image_info[0]
+
+            try:
+                extracted = document.extract_image(xref)
+
+                image_bytes = extracted["image"]
+                image_hash = hashlib.sha256(image_bytes).hexdigest()
+
+                image_data = {
+                    "page": page_number + 1,
+                    "xref": xref,
+                    "width": extracted.get("width", 0),
+                    "height": extracted.get("height", 0),
+                    "format": extracted.get("ext", "unknown"),
+                    "size": len(image_bytes),
+                    "hash": image_hash
+                }
+
+                if image_hash in image_hashes:
+                    image_data["duplicate"] = True
+                    image_data["duplicate_of"] = image_hashes[image_hash]
+                    duplicate_count += 1
+                else:
+                    image_data["duplicate"] = False
+                    image_data["duplicate_of"] = None
+                    image_hashes[image_hash] = (
+                        f"Page {page_number + 1}, Object {xref}"
+                    )
+
+                images.append(image_data)
+
+            except Exception:
+                continue
+
+    return {
+        "images": images,
+        "total_images": len(images),
+        "unique_images": len(image_hashes),
+        "duplicate_count": duplicate_count
+    }
+
+
+def analyze_embedded_attachments(document):
+
+    attachments = []
+
+    risky_extensions = {
+        ".exe", ".dll", ".bat", ".cmd",
+        ".ps1", ".vbs", ".js", ".scr",
+        ".jar", ".msi", ".com"
+    }
+
+    for index in range(document.embfile_count()):
+
+        try:
+            info = document.embfile_info(index)
+
+            filename = (
+                info.get("ufilename")
+                or info.get("filename")
+                or f"attachment_{index + 1}"
+            )
+
+            extension = os.path.splitext(filename)[1].lower()
+
+            attachments.append({
+                "filename": filename,
+                "extension": extension or "No extension",
+                "size": info.get("size", info.get("length", 0)),
+                "description": info.get("desc", ""),
+                "potentially_risky": extension in risky_extensions
+            })
+
+        except Exception:
+            continue
+
+    return {
+        "attachments": attachments,
+        "total_attachments": len(attachments),
+        "risky_count": sum(
+            1 for item in attachments
+            if item["potentially_risky"]
+        )
+    }
+
+
 @integrity_bp.route("/integrity", methods=["GET", "POST"])
 def integrity_home():
 
@@ -389,8 +485,12 @@ def integrity_home():
                 font_analysis = analyze_font_formatting(document)
                 action_analysis = analyze_pdf_actions(document)
                 text_analysis = analyze_text_overlays(document)
+                image_analysis = analyze_image_forensics(document)
+                attachment_analysis = analyze_embedded_attachments(document)
 
                 report = {
+                    "image_analysis": image_analysis,
+                    "attachment_analysis": attachment_analysis,
                     "text_analysis": text_analysis,
                     "action_analysis": action_analysis,
                     "font_analysis": font_analysis,

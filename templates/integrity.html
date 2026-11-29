@@ -254,6 +254,102 @@
         {% endif %}
 
 
+        <hr>
+
+        <h3>Image Forensics</h3>
+
+        <p>
+            <strong>Total images:</strong>
+            {{ report.image_analysis.total_images }}
+        </p>
+
+        <p>
+            <strong>Unique images:</strong>
+            {{ report.image_analysis.unique_images }}
+        </p>
+
+        <p>
+            <strong>Repeated images:</strong>
+            {{ report.image_analysis.duplicate_count }}
+        </p>
+
+        {% if report.image_analysis.images %}
+
+        {% for image in report.image_analysis.images %}
+
+        <div style="border: 1px solid #ccc; padding: 10px; margin: 10px 0;">
+
+            <h4>Image {{ loop.index }}</h4>
+
+            <p>Page: {{ image.page }}</p>
+            <p>Object ID: {{ image.xref }}</p>
+            <p>Dimensions: {{ image.width }} × {{ image.height }}</p>
+            <p>Format: {{ image.format }}</p>
+            <p>Size: {{ "%.2f"|format(image.size / 1024) }} KB</p>
+            <p>Duplicate: {{ image.duplicate }}</p>
+
+            {% if image.duplicate %}
+            <p>Duplicate of: {{ image.duplicate_of }}</p>
+            {% endif %}
+
+        </div>
+
+        {% endfor %}
+
+        {% else %}
+
+        <p>No embedded images found.</p>
+
+        {% endif %}
+
+
+        <hr>
+
+        <h3>Embedded Attachment Analysis</h3>
+
+        <p>
+            <strong>Total attachments:</strong>
+            {{ report.attachment_analysis.total_attachments }}
+        </p>
+
+        <p>
+            <strong>Potentially risky extensions:</strong>
+            {{ report.attachment_analysis.risky_count }}
+        </p>
+
+        {% if report.attachment_analysis.attachments %}
+
+        {% for attachment in report.attachment_analysis.attachments %}
+
+        <div style="border: 1px solid #ccc; padding: 10px; margin: 10px 0;">
+
+            <h4>{{ attachment.filename }}</h4>
+
+            <p>Extension: {{ attachment.extension }}</p>
+
+            <p>
+                Size:
+                {{ "%.2f"|format(attachment.size / 1024) }} KB
+            </p>
+
+            <p>Description: {{ attachment.description or "Not available" }}</p>
+
+            <p>
+                Potentially risky:
+                {{ attachment.potentially_risky }}
+            </p>
+
+        </div>
+
+        {% endfor %}
+
+        {% else %}
+
+        <p>No embedded attachments found.</p>
+
+        {% endif %}
+
+
         {% endif %}
 
     </main>
