@@ -4,6 +4,7 @@ import hashlib
 from pathlib import Path
 from collections import Counter
 from statistics import median
+from datetime import datetime
 
 import pymupdf
 import re
@@ -435,6 +436,126 @@ def analyze_embedded_attachments(document):
     }
 
 
+def parse_pdf_date(value):
+
+    if not value:
+        return None
+
+    try:
+        cleaned = value.replace("D:", "")
+        match = re.match(r"^(\d{4})(\d{2})?(\d{2})?(\d{2})?(\d{2})?(\d{2})?", cleaned)
+
+        if not match:
+            return None
+
+        parts = [int(part or 1) for part in match.groups()[:3]]
+        parts += [int(part or 0) for part in match.groups()[3:]]
+
+        return datetime(*parts)
+
+    except (ValueError, TypeError):
+        return None
+
+
+def analyze_metadata_and_revisions(document, filepath):
+
+    metadata = document.metadata or {}
+    findings = []
+
+    creation_date = metadata.get("creationDate")
+    modification_date = metadata.get("modDate")
+
+    parsed_creation = parse_pdf_date(creation_date)
+    parsed_modification = parse_pdf_date(modification_date)
+
+    missing_fields = []
+
+    for field in ["author", "title", "creator", "producer"]:
+        if not metadata.get(field):
+            missing_fields.append(field)
+
+    if missing_fields:
+        findings.append({
+            "type": "Missing Metadata",
+            "description": (
+                "Metadata fields are empty: "
+                + ", ".join(missing_fields)
+            )
+        })
+
+    if creation_date and not parsed_creation:
+        findings.append({
+            "type": "Unrecognized Creation Date",
+            "description": "The creation date could not be interpreted."
+        })
+
+    if modification_date and not parsed_modification:
+        findings.append({
+            "type": "Unrecognized Modification Date",
+            "description": "The modification date could not be interpreted."
+        })
+
+    if (
+        parsed_creation
+        and parsed_modification
+        and parsed_modification < parsed_creation
+    ):
+        findings.append({
+            "type": "Date Inconsistency",
+            "description": (
+                "The modification date is earlier than the creation date."
+            )
+        })
+
+    # Inspect PDF bytes for incremental update indicators
+    with open(filepath, "rb") as pdf_file:
+        pdf_bytes = pdf_file.read()
+
+    startxref_matches = re.findall(
+        rb"startxref\s+\d+",
+        pdf_bytes
+    )
+
+    prev_matches = re.findall(
+        rb"/Prev\s+\d+",
+        pdf_bytes
+    )
+
+    revision_indicators = max(
+        len(startxref_matches) - 1,
+        len(prev_matches)
+    )
+
+    if revision_indicators > 0:
+        findings.append({
+            "type": "Incremental Update Indicators",
+            "description": (
+                f"Found {revision_indicators} possible previous "
+                "cross-reference section(s)."
+            )
+        })
+
+    header_match = re.search(
+        rb"%PDF-(\d\.\d)",
+        pdf_bytes[:1024]
+    )
+
+    pdf_version = (
+        header_match.group(1).decode("ascii")
+        if header_match else "Unknown"
+    )
+
+    return {
+        "pdf_version": pdf_version,
+        "creation_date": creation_date or "Not available",
+        "modification_date": modification_date or "Not available",
+        "missing_metadata": missing_fields,
+        "revision_indicators": revision_indicators,
+        "findings": findings,
+        "finding_count": len(findings)
+    }
+
+
 @integrity_bp.route("/integrity", methods=["GET", "POST"])
 def integrity_home():
 
@@ -487,8 +608,12 @@ def integrity_home():
                 text_analysis = analyze_text_overlays(document)
                 image_analysis = analyze_image_forensics(document)
                 attachment_analysis = analyze_embedded_attachments(document)
+                metadata_revision_analysis = analyze_metadata_and_revisions(
+                    document, filepath
+                )
 
                 report = {
+                    "metadata_revision_analysis": metadata_revision_analysis,
                     "image_analysis": image_analysis,
                     "attachment_analysis": attachment_analysis,
                     "text_analysis": text_analysis,

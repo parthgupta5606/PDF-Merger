@@ -350,6 +350,72 @@
         {% endif %}
 
 
+        <hr>
+
+        <h3>Advanced Metadata & Revision Analysis</h3>
+
+        <p>
+            <strong>PDF Version:</strong>
+            {{ report.metadata_revision_analysis.pdf_version }}
+        </p>
+
+        <p>
+            <strong>Creation Date:</strong>
+            {{ report.metadata_revision_analysis.creation_date }}
+        </p>
+
+        <p>
+            <strong>Modification Date:</strong>
+            {{ report.metadata_revision_analysis.modification_date }}
+        </p>
+
+        <p>
+            <strong>Possible Revision Indicators:</strong>
+            {{ report.metadata_revision_analysis.revision_indicators }}
+        </p>
+
+        <h4>Missing Metadata Fields</h4>
+
+        {% if report.metadata_revision_analysis.missing_metadata %}
+
+        <p>
+            {{ report.metadata_revision_analysis.missing_metadata | join(", ") }}
+        </p>
+
+        {% else %}
+
+        <p>No missing metadata fields detected.</p>
+
+        {% endif %}
+
+        <h4>Metadata & Revision Findings</h4>
+
+        <p>
+            <strong>Total findings:</strong>
+            {{ report.metadata_revision_analysis.finding_count }}
+        </p>
+
+        {% if report.metadata_revision_analysis.findings %}
+
+        {% for item in report.metadata_revision_analysis.findings %}
+
+        <div style="border: 1px solid #ccc; padding: 10px; margin: 10px 0;">
+
+            <h4>{{ item.type }}</h4>
+
+            <p>{{ item.description }}</p>
+
+        </div>
+
+        {% endfor %}
+
+        {% else %}
+
+        <p>No metadata or revision inconsistencies detected.</p>
+
+        {% endif %}
+
+
         {% endif %}
 
     </main>
