@@ -329,7 +329,11 @@
 
             <p>
                 Size:
+                {% if attachment.size is not none %}
                 {{ "%.2f"|format(attachment.size / 1024) }} KB
+                {% else %}
+                Not available
+                {% endif %}
             </p>
 
             <p>Description: {{ attachment.description or "Not available" }}</p>

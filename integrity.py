@@ -434,11 +434,15 @@ def analyze_embedded_attachments(document):
             )
 
             extension = os.path.splitext(filename)[1].lower()
-
+            try:
+                attachment_size = len(document.embfile_get(index))
+            except Exception:
+                attachment_size = None
+            
             attachments.append({
                 "filename": filename,
                 "extension": extension or "No extension",
-                "size": info.get("size", info.get("length", 0)),
+                "size": attachment_size,
                 "description": info.get("desc", ""),
                 "potentially_risky": extension in risky_extensions
             })
