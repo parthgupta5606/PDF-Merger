@@ -1,0 +1,64 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>PDF Toolkit | Home</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <main class="container dashboard">
+
+        <h1>PDF Toolkit</h1>
+
+        <p class="subtitle">
+            Your all-in-one workspace for managing PDF documents.
+        </p>
+
+        <div class="tool-grid">
+
+            <a href="{{ url_for('merge_tool') }}" class="tool-card">
+                <div class="tool-icon">📑</div>
+                <h2>PDF Merger</h2>
+                <p>Merge multiple PDFs and select specific pages.</p>
+                <span class="tool-status">Available →</span>
+            </a>
+
+            <a href="{{ url_for('editor.pdf_editor') }}"
+               class="tool-card">
+                <div class="tool-icon">📝</div>
+                <h2>PDF Editor</h2>
+                <p>Upload and preview your PDF documents.</p>
+                <span class="tool-status">Available →</span>
+            </a>
+
+            <div class="tool-card coming-soon">
+                <div class="tool-icon">📚</div>
+                <h2>Page Organizer</h2>
+                <p>Reorder, organize and manage PDF pages.</p>
+                <span class="tool-status">Coming Soon</span>
+            </div>
+
+            <div class="tool-card coming-soon">
+                <div class="tool-icon">📦</div>
+                <h2>PDF Compressor</h2>
+                <p>Reduce PDF file size while maintaining quality.</p>
+                <span class="tool-status">Coming Soon</span>
+            </div>
+
+        </div>
+
+        <footer>
+            PDF Toolkit | All your PDF tools in one place.
+        </footer>
+
+    </main>
+
+</body>
+</html>

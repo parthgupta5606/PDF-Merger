@@ -1,9 +1,13 @@
 from flask import Flask, render_template, request, send_file
 from pypdf import PdfReader, PdfWriter
+from editor import editor_bp
+from integrity import integrity_bp
 import os
 import uuid
 
 app = Flask(__name__)
+app.register_blueprint(editor_bp)
+app.register_blueprint(integrity_bp)
 
 UPLOAD_FOLDER = "uploads"
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
@@ -38,6 +42,11 @@ def parse_pages(page_text, total_pages):
 
 @app.route("/")
 def home():
+    return render_template("dashboard.html")
+
+
+@app.route("/merge-tool")
+def merge_tool():
     return render_template("index.html")
 
 

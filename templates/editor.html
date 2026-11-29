@@ -1,0 +1,47 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF Editor</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    <main class="container">
+        <h1>PDF Editor</h1>
+        <p>Upload a PDF to begin editing.</p>
+
+        {% if error %}
+            <p class="error">{{ error }}</p>
+        {% endif %}
+
+        <form action="{{ url_for('editor.pdf_editor') }}"
+              method="POST"
+              enctype="multipart/form-data">
+
+            <input type="file" name="pdf" accept=".pdf,application/pdf" required>
+            <button type="submit">Open PDF</button>
+        </form>
+
+        {% if uploaded_filename %}
+            <section>
+                <h2>PDF Uploaded Successfully!</h2>
+                <p>Pages: {{ page_count }}</p>
+                <p>File ID: {{ uploaded_filename }}</p>
+                <h3>Page Preview</h3>
+
+<div class="pdf-preview">
+    <img
+        src="{{ url_for('editor.preview_pdf', filename=uploaded_filename) }}"
+        alt="Preview of the first PDF page"
+        style="max-width: 100%; height: auto;"
+    >
+</div>
+            </section>
+        {% endif %}
+    </main>
+
+</body>
+</html>

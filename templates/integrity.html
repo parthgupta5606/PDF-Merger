@@ -1,0 +1,121 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>PDF Integrity & Forensics</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <main class="container">
+
+        <h1>PDF Integrity & Forensics</h1>
+
+        <p>Upload a PDF to begin forensic inspection.</p>
+
+        {% if error %}
+            <p style="color: red;">{{ error }}</p>
+        {% endif %}
+
+        <form method="POST"
+              enctype="multipart/form-data">
+
+            <input type="file"
+                   name="pdf"
+                   accept=".pdf,application/pdf"
+                   required>
+
+            <button type="submit">
+                Analyze PDF
+            </button>
+
+        </form>
+
+        {% if report %}
+
+            <hr>
+
+            <h2>Initial Document Analysis</h2>
+
+            <p><strong>Filename:</strong>
+                {{ report.filename }}</p>
+
+            <p><strong>Pages:</strong>
+                {{ report.page_count }}</p>
+
+            <p><strong>File size:</strong>
+                {{ "%.2f"|format(report.file_size / 1024) }} KB</p>
+
+            <p><strong>Encrypted:</strong>
+                {{ report.encrypted }}</p>
+
+            <p><strong>Annotations present:</strong>
+                {{ report.has_annotations }}</p>
+
+            <h3>PDF Metadata</h3>
+
+            {% for key, value in report.metadata.items() %}
+                <p>
+                    <strong>{{ key }}:</strong>
+                    {{ value or "Not available" }}
+                </p>
+            {% endfor %}
+
+<h3>PDF Structure Analysis</h3>
+
+<p>
+    <strong>Internal PDF objects:</strong>
+    {{ report.structure.object_count }}
+</p>
+
+<p>
+    <strong>Total images:</strong>
+    {{ report.structure.total_images }}
+</p>
+
+<p>
+    <strong>Total hyperlinks:</strong>
+    {{ report.structure.total_links }}
+</p>
+
+<p>
+    <strong>Total annotations:</strong>
+    {{ report.structure.total_annotations }}
+</p>
+
+<p>
+    <strong>Embedded files:</strong>
+    {{ report.structure.embedded_files }}
+</p>
+
+<p>
+    <strong>PDF repaired during opening:</strong>
+    {{ report.structure.was_repaired }}
+</p>
+
+<h4>Page-wise Analysis</h4>
+
+{% for page in report.structure.page_details %}
+
+    <div>
+        <strong>Page {{ page.page }}</strong>
+        <p>Dimensions: {{ page.width }} × {{ page.height }}</p>
+        <p>Images: {{ page.images }}</p>
+        <p>Links: {{ page.links }}</p>
+        <p>Annotations: {{ page.annotations }}</p>
+    </div>
+
+{% endfor %}
+
+        {% endif %}
+
+    </main>
+
+</body>
+</html>
