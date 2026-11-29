@@ -4,8 +4,7 @@ import os
 import uuid
 from pathlib import Path
 
-import fitz
-from flask import Blueprint, render_template, request
+import pymupdf
 from werkzeug.utils import secure_filename
 
 editor_bp = Blueprint("editor", __name__)
@@ -38,7 +37,7 @@ def pdf_editor():
 
         
         try:
-            with fitz.open(filepath) as document:
+            with pymupdf.open(filepath) as document:
                 if document.is_encrypted or len(document) == 0:
                     raise ValueError("Unsupported or empty PDF.")
 
@@ -70,13 +69,13 @@ def preview_pdf(filename):
         abort(404)
 
     try:
-        with fitz.open(filepath) as document:
+        with pymupdf.open(filepath) as document:
             if len(document) == 0:
                 abort(400)
 
             page = document[0]
             pixmap = page.get_pixmap(
-                matrix=fitz.Matrix(1.5, 1.5),
+                matrix=pymupdf.Matrix(1.5, 1.5),
                 alpha=False
             )
             image_data = pixmap.tobytes("png")
