@@ -2,8 +2,11 @@
 import os
 import uuid
 from pathlib import Path
+from collections import Counter
+from statistics import median
 
 import pymupdf
+import re
 
 from flask import (
     Blueprint,
@@ -55,10 +58,190 @@ def analyze_pdf_structure(document):
 
     return structure
 
+def analyze_pdf_actions(document):
+
+    findings = []
+
+    # Inspect the PDF catalog for document-level actions
+    try:
+        catalog_xref = document.pdf_catalog()
+        catalog = document.xref_object(catalog_xref)
+
+        if re.search(r"/JavaScript\b", catalog):
+            findings.append({
+                "type": "JavaScript",
+                "location": "Document catalog",
+                "risk": "High",
+                "description": "JavaScript reference detected."
+            })
+
+        if re.search(r"/OpenAction\b", catalog):
+            findings.append({
+                "type": "Open Action",
+                "location": "Document catalog",
+                "risk": "Medium",
+                "description": "An action may execute when the PDF opens."
+            })
+
+    except Exception:
+        pass
+
+    # Inspect individual PDF objects for suspicious actions
+    for xref in range(1, document.xref_length()):
+
+        try:
+            obj = document.xref_object(xref)
+
+            patterns = [
+                (r"/JavaScript\b", "JavaScript", "High"),
+                (r"/Launch\b", "Launch Action", "High"),
+                (r"/URI\b", "URI Action", "Medium"),
+                (r"/OpenAction\b", "Open Action", "Medium"),
+                (r"/AA\b", "Additional Action", "Medium")
+            ]
+
+            for pattern, action_type, risk in patterns:
+
+                if re.search(pattern, obj):
+                    findings.append({
+                        "type": action_type,
+                        "location": f"PDF object {xref}",
+                        "risk": risk,
+                        "description": f"{action_type} reference detected."
+                    })
+
+        except Exception:
+            continue
+
+    return {
+        "findings": findings,
+        "finding_count": len(findings)
+    }
+
+def analyze_font_formatting(document):
+
+    all_spans = []
+    font_counts = Counter()
+    size_counts = Counter()
+
+    # Extract text formatting from every page
+    for page_number, page in enumerate(document):
+
+        page_data = page.get_text("dict")
+
+        for block in page_data["blocks"]:
+
+            if "lines" not in block:
+                continue
+
+            for line in block["lines"]:
+
+                for span in line["spans"]:
+
+                    text = span["text"].strip()
+
+                    if not text:
+                        continue
+
+                    font = span["font"]
+                    size = round(span["size"], 2)
+                    flags = span["flags"]
+
+                    font_counts[font] += 1
+                    size_counts[size] += 1
+
+                    all_spans.append({
+                        "page": page_number + 1,
+                        "text": text[:100],
+                        "font": font,
+                        "size": size,
+                        "flags": flags
+                    })
+
+    anomalies = []
+
+    if not all_spans:
+        return {
+            "total_text_spans": 0,
+            "font_summary": [],
+            "size_summary": [],
+            "anomalies": [],
+            "anomaly_count": 0
+        }
+
+    # Identify the most commonly used font
+    common_font = font_counts.most_common(1)[0][0]
+
+    # Calculate typical font size
+    typical_size = median(
+        [span["size"] for span in all_spans]
+    )
+
+    # Identify unusual font and size combinations
+    for span in all_spans:
+
+        reasons = []
+
+        # Flag a font used only once when another
+        # font is dominant in the document
+        if (
+            span["font"] != common_font
+            and font_counts[span["font"]] == 1
+        ):
+            reasons.append("Rare font used only once")
+
+        # Flag unusually different font sizes
+        if (
+            typical_size > 0
+            and abs(span["size"] - typical_size)
+            > max(typical_size * 0.5, 4)
+        ):
+            reasons.append("Unusual font size")
+
+        if reasons:
+
+            anomalies.append({
+                "page": span["page"],
+                "text": span["text"],
+                "font": span["font"],
+                "size": span["size"],
+                "reasons": reasons
+            })
+
+    return {
+        "total_text_spans": len(all_spans),
+
+        "font_summary": [
+            {
+                "font": font,
+                "count": count
+            }
+            for font, count in font_counts.most_common()
+        ],
+
+        "size_summary": [
+            {
+                "size": size,
+                "count": count
+            }
+            for size, count in size_counts.most_common()
+        ],
+
+        "anomalies": anomalies,
+        "anomaly_count": len(anomalies)
+    }
+
+
 @integrity_bp.route("/integrity", methods=["GET", "POST"])
 def integrity_home():
 
     if request.method == "POST":
+
+        if request.content_length and request.content_length > 25 * 1024 * 1024:
+            return render_template(
+                "integrity.html",
+                error="File too large. Maximum upload size is 25 MB."
+            )
 
         pdf = request.files.get("pdf")
 
@@ -96,8 +279,12 @@ def integrity_home():
 
                 metadata = document.metadata
                 structure = analyze_pdf_structure(document)
+                font_analysis = analyze_font_formatting(document)
+                action_analysis = analyze_pdf_actions(document)
 
                 report = {
+                    "action_analysis": action_analysis,
+                    "font_analysis": font_analysis,
                     "structure": structure,
                     "filename": secure_filename(pdf.filename),
                     "page_count": len(document),
@@ -118,7 +305,10 @@ def integrity_home():
                 error="Unable to analyze this PDF. "
                       "It may be invalid, encrypted, or corrupted."
             )
-
+        
+        finally:
+            filepath.unlink(missing_ok=True)
+        
         return render_template(
             "integrity.html",
             report=report
