@@ -1,472 +1,185 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>PDF Integrity & Forensics</title>
-
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PDF Integrity & Forensics | ForensiQ</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='forensic-dashboard.css') }}">
 </head>
-
 <body>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="{{ url_for('home') }}"><span class="brand-icon"><i class="bi bi-shield-lock-fill"></i></span> Forensi<span>Q</span></a>
+    <div class="nav-heading">WORKSPACE</div>
+    <a class="side-link active" href="#top"><i class="bi bi-grid"></i> Overview</a>
+    <a class="side-link" href="#upload"><i class="bi bi-cloud-upload"></i> Analyze PDF</a>
+    <div class="nav-heading">ANALYSIS MODULES</div>
+    <a class="side-link" href="#metadata"><i class="bi bi-file-earmark-text"></i> Metadata analysis</a>
+    <a class="side-link" href="#structure"><i class="bi bi-diagram-3"></i> PDF structure</a>
+    <a class="side-link" href="#fonts"><i class="bi bi-fonts"></i> Font & formatting</a>
+    <a class="side-link" href="#actions"><i class="bi bi-shield-exclamation"></i> Security checks</a>
+    <a class="side-link" href="#images"><i class="bi bi-images"></i> Image forensics</a>
+    <a class="side-link" href="#risk"><i class="bi bi-clipboard-data"></i> Risk assessment</a>
+    <div class="sidebar-status"><i class="bi bi-circle-fill"></i><div><b>Analysis engine</b><small>Ready for inspection</small></div></div>
+  </aside>
 
-    <main class="container">
+  <main class="main-area">
+    <header class="topbar">
+      <button class="menu-btn" id="menuToggle" aria-label="Open navigation"><i class="bi bi-list"></i></button>
+      <div class="crumb">Workspace <i class="bi bi-chevron-right"></i> <b>PDF Integrity & Forensics</b></div>
+      <div class="top-status"><i class="bi bi-circle-fill"></i> System operational</div>
+    </header>
 
-        <h1>PDF Integrity & Forensics</h1>
+    <div class="content-wrap" id="top">
+      <section class="page-heading">
+        <div><div class="eyebrow">DOCUMENT SECURITY PLATFORM</div><h1>PDF Integrity Dashboard</h1><p>Inspect document structure, identify suspicious indicators, and generate forensic reports.</p></div>
+        <span class="live-pill"><i class="bi bi-activity"></i> Live workspace</span>
+      </section>
 
-        <p>Upload a PDF to begin forensic inspection.</p>
+      <section class="upload-panel panel" id="upload">
+        <div class="section-heading"><div><div class="eyebrow">NEW INSPECTION</div><h2>Analyze a PDF document</h2><p>Select a PDF to begin the forensic inspection.</p></div><span class="secure-pill"><i class="bi bi-lock-fill"></i> Local document inspection</span></div>
 
         {% if error %}
-        <p style="color: red;">{{ error }}</p>
+          <div class="notice notice-error"><i class="bi bi-exclamation-triangle-fill"></i><span>{{ error }}</span></div>
         {% endif %}
 
-        <form method="POST" enctype="multipart/form-data">
-
-            <input type="file" name="pdf" accept=".pdf,application/pdf" required>
-
-            <button type="submit">
-                Analyze PDF
-            </button>
-
+        <form method="POST" enctype="multipart/form-data" id="uploadForm">
+          <label class="dropzone" id="dropzone" for="pdfFile">
+            <span class="upload-icon"><i class="bi bi-cloud-arrow-up"></i></span>
+            <strong>Drop your PDF here or <em>browse files</em></strong>
+            <small id="fileName">PDF files only · Maximum 25 MB</small>
+            <input type="file" id="pdfFile" name="pdf" accept=".pdf,application/pdf" required>
+          </label>
+          <div class="upload-bottom">
+            <span><i class="bi bi-shield-lock"></i> Your document stays within this application</span>
+            <button class="primary-btn" id="analyzeButton" type="submit"><i class="bi bi-search"></i> Run forensic analysis</button>
+          </div>
         </form>
+      </section>
 
-        {% if report %}
-
-        <hr>
-
-        <h2>Initial Document Analysis</h2>
-
-        <p><strong>Filename:</strong>
-            {{ report.filename }}</p>
-
-        <p><strong>Pages:</strong>
-            {{ report.page_count }}</p>
-
-        <p><strong>File size:</strong>
-            {{ "%.2f"|format(report.file_size / 1024) }} KB</p>
-
-        <p><strong>Encrypted:</strong>
-            {{ report.encrypted }}</p>
-
-        <p><strong>Annotations present:</strong>
-            {{ report.has_annotations }}</p>
-
-        <h3>PDF Metadata</h3>
-
-        {% for key, value in report.metadata.items() %}
-        <p>
-            <strong>{{ key }}:</strong>
-            {{ value or "Not available" }}
-        </p>
-        {% endfor %}
-
-        <h3>PDF Structure Analysis</h3>
-
-        <p>
-            <strong>Internal PDF objects:</strong>
-            {{ report.structure.object_count }}
-        </p>
-
-        <p>
-            <strong>Total images:</strong>
-            {{ report.structure.total_images }}
-        </p>
-
-        <p>
-            <strong>Total hyperlinks:</strong>
-            {{ report.structure.total_links }}
-        </p>
-
-        <p>
-            <strong>Total annotations:</strong>
-            {{ report.structure.total_annotations }}
-        </p>
-
-        <p>
-            <strong>Embedded files:</strong>
-            {{ report.structure.embedded_files }}
-        </p>
-
-        <p>
-            <strong>PDF repaired during opening:</strong>
-            {{ report.structure.was_repaired }}
-        </p>
-
-        <h4>Page-wise Analysis</h4>
-
-        {% for page in report.structure.page_details %}
-
-        <div>
-            <strong>Page {{ page.page }}</strong>
-            <p>Dimensions: {{ page.width }} × {{ page.height }}</p>
-            <p>Images: {{ page.images }}</p>
-            <p>Links: {{ page.links }}</p>
-            <p>Annotations: {{ page.annotations }}</p>
+      {% if report %}
+      <section class="results-section">
+        <div class="results-heading"><div><div class="eyebrow">INSPECTION COMPLETE</div><h2>Forensic analysis results</h2><p class="result-filename"><i class="bi bi-file-earmark-pdf"></i> {{ report.filename }}</p></div>
+          <a class="download-report-btn" href="{{ url_for('integrity.download_forensic_report', report_id=report.report_id) }}"><i class="bi bi-download"></i> Download report</a>
         </div>
 
-        {% endfor %}
-
-
-        <hr>
-
-        <h3>Font & Formatting Analysis</h3>
-
-        <p>
-            <strong>Total text spans:</strong>
-            {{ report.font_analysis.total_text_spans }}
-        </p>
-
-        <h4>Font Usage</h4>
-
-        {% for item in report.font_analysis.font_summary %}
-
-        <p>
-            {{ item.font }} — Used {{ item.count }} times
-        </p>
-
-        {% endfor %}
-
-        <h4>Font Size Distribution</h4>
-
-        {% for item in report.font_analysis.size_summary %}
-
-        <p>
-            {{ item.size }} pt — {{ item.count }} times
-        </p>
-
-        {% endfor %}
-
-        <h4>Potential Formatting Anomalies</h4>
-
-        <p>
-            Total flagged spans:
-            {{ report.font_analysis.anomaly_count }}
-        </p>
-
-        {% if report.font_analysis.anomalies %}
-
-        {% for item in report.font_analysis.anomalies %}
-
-        <div style="border: 1px solid #ccc; padding: 10px; margin: 10px 0;">
-
-            <strong>Page {{ item.page }}</strong>
-
-            <p>Text: {{ item.text }}</p>
-
-            <p>Font: {{ item.font }}</p>
-
-            <p>Size: {{ item.size }} pt</p>
-
-            <p>Reasons: {{ item.reasons | join(", ") }}</p>
-
+        <div class="summary-grid">
+          <article class="summary-card risk-summary">
+            <div class="summary-label">OVERALL RISK SCORE</div>
+            <div class="summary-value">{{ report.risk_assessment.score }}<small>/100</small></div>
+            <span class="risk-level risk-{{ report.risk_assessment.level|lower }}">{{ report.risk_assessment.level }} risk</span>
+            <div class="risk-track"><span style="width:{{ report.risk_assessment.score }}%"></span></div>
+            <small class="muted">Heuristic indicator score, not a probability of fraud.</small>
+          </article>
+          <article class="summary-card"><div class="summary-label">PAGES ANALYZED</div><div class="summary-value">{{ report.page_count }}</div><span class="summary-icon blue"><i class="bi bi-file-earmark"></i></span><small class="muted">Document pages</small></article>
+          <article class="summary-card"><div class="summary-label">PDF OBJECTS</div><div class="summary-value">{{ report.structure.object_count }}</div><span class="summary-icon violet"><i class="bi bi-boxes"></i></span><small class="muted">Internal objects</small></article>
+          <article class="summary-card"><div class="summary-label">TOTAL INDICATORS</div><div class="summary-value">{{ report.risk_assessment.total_indicators }}</div><span class="summary-icon amber"><i class="bi bi-search"></i></span><small class="muted">Assessment reasons</small></article>
         </div>
 
-        {% endfor %}
-
-        {% else %}
-
-        <p>No formatting anomalies detected by these checks.</p>
-
-        {% endif %}
-
-
-        <hr>
-
-        <h3>JavaScript & Suspicious PDF Actions</h3>
-
-        <p>
-            <strong>Total findings:</strong>
-            {{ report.action_analysis.finding_count }}
-        </p>
-
-        {% if report.action_analysis.findings %}
-
-        {% for item in report.action_analysis.findings %}
-
-        <div style="border: 1px solid #ccc; padding: 10px; margin: 10px 0;">
-
-            <h4>{{ item.type }}</h4>
-
-            <p><strong>Location:</strong> {{ item.location }}</p>
-
-            <p><strong>Risk:</strong> {{ item.risk }}</p>
-
-            <p>{{ item.description }}</p>
-
+        <div class="quick-stats">
+          <div><span>Font anomalies</span><b>{{ report.font_analysis.anomaly_count }}</b></div>
+          <div><span>Text overlaps / duplicates</span><b>{{ report.text_analysis.finding_count }}</b></div>
+          <div><span>Suspicious actions</span><b>{{ report.action_analysis.finding_count }}</b></div>
+          <div><span>Repeated images</span><b>{{ report.image_analysis.duplicate_count }}</b></div>
+          <div><span>Risky attachments</span><b>{{ report.attachment_analysis.risky_count }}</b></div>
         </div>
 
-        {% endfor %}
-
-        {% else %}
-
-        <p>No suspicious action references detected.</p>
-
-        {% endif %}
-
-
-        <hr>
-
-        <h3>Text Overlay & Duplicate Text Analysis</h3>
-
-        <p>
-            <strong>Total findings:</strong>
-            {{ report.text_analysis.finding_count }}
-        </p>
-
-        <p>
-            <strong>Duplicate text findings:</strong>
-            {{ report.text_analysis.duplicate_count }}
-        </p>
-
-        <p>
-            <strong>Overlapping text findings:</strong>
-            {{ report.text_analysis.overlap_count }}
-        </p>
-
-        {% if report.text_analysis.findings %}
-
-        {% for item in report.text_analysis.findings %}
-
-        <div style="border: 1px solid #ccc; padding: 10px; margin: 10px 0;">
-
-            <h4>{{ item.type }}</h4>
-
-            <p><strong>Page:</strong> {{ item.page }}</p>
-
-            <p><strong>First text:</strong> {{ item.text_1 }}</p>
-
-            <p><strong>Second text:</strong> {{ item.text_2 }}</p>
-
-            <p><strong>Overlap:</strong> {{ item.overlap }}%</p>
-
-            <p>{{ item.description }}</p>
-
-        </div>
-
-        {% endfor %}
-
-        {% else %}
-
-        <p>No significant text overlaps or duplicates detected.</p>
-
-        {% endif %}
-
-
-        <hr>
-
-        <h3>Image Forensics</h3>
-
-        <p>
-            <strong>Total images:</strong>
-            {{ report.image_analysis.total_images }}
-        </p>
-
-        <p>
-            <strong>Unique images:</strong>
-            {{ report.image_analysis.unique_images }}
-        </p>
-
-        <p>
-            <strong>Repeated images:</strong>
-            {{ report.image_analysis.duplicate_count }}
-        </p>
-
-        {% if report.image_analysis.images %}
-
-        {% for image in report.image_analysis.images %}
-
-        <div style="border: 1px solid #ccc; padding: 10px; margin: 10px 0;">
-
-            <h4>Image {{ loop.index }}</h4>
-
-            <p>Page: {{ image.page }}</p>
-            <p>Object ID: {{ image.xref }}</p>
-            <p>Dimensions: {{ image.width }} × {{ image.height }}</p>
-            <p>Format: {{ image.format }}</p>
-            <p>Size: {{ "%.2f"|format(image.size / 1024) }} KB</p>
-            <p>Duplicate: {{ image.duplicate }}</p>
-
-            {% if image.duplicate %}
-            <p>Duplicate of: {{ image.duplicate_of }}</p>
-            {% endif %}
-
-        </div>
-
-        {% endfor %}
-
-        {% else %}
-
-        <p>No embedded images found.</p>
-
-        {% endif %}
-
-
-        <hr>
-
-        <h3>Embedded Attachment Analysis</h3>
-
-        <p>
-            <strong>Total attachments:</strong>
-            {{ report.attachment_analysis.total_attachments }}
-        </p>
-
-        <p>
-            <strong>Potentially risky extensions:</strong>
-            {{ report.attachment_analysis.risky_count }}
-        </p>
-
-        {% if report.attachment_analysis.attachments %}
-
-        {% for attachment in report.attachment_analysis.attachments %}
-
-        <div style="border: 1px solid #ccc; padding: 10px; margin: 10px 0;">
-
-            <h4>{{ attachment.filename }}</h4>
-
-            <p>Extension: {{ attachment.extension }}</p>
-
-            <p>
-                Size:
-                {% if attachment.size is not none %}
-                {{ "%.2f"|format(attachment.size / 1024) }} KB
-                {% else %}
-                Not available
-                {% endif %}
-            </p>
-
-            <p>Description: {{ attachment.description or "Not available" }}</p>
-
-            <p>
-                Potentially risky:
-                {{ attachment.potentially_risky }}
-            </p>
-
-        </div>
-
-        {% endfor %}
-
-        {% else %}
-
-        <p>No embedded attachments found.</p>
-
-        {% endif %}
-
-
-        <hr>
-
-        <h3>Advanced Metadata & Revision Analysis</h3>
-
-        <p>
-            <strong>PDF Version:</strong>
-            {{ report.metadata_revision_analysis.pdf_version }}
-        </p>
-
-        <p>
-            <strong>Creation Date:</strong>
-            {{ report.metadata_revision_analysis.creation_date }}
-        </p>
-
-        <p>
-            <strong>Modification Date:</strong>
-            {{ report.metadata_revision_analysis.modification_date }}
-        </p>
-
-        <p>
-            <strong>Possible Revision Indicators:</strong>
-            {{ report.metadata_revision_analysis.revision_indicators }}
-        </p>
-
-        <h4>Missing Metadata Fields</h4>
-
-        {% if report.metadata_revision_analysis.missing_metadata %}
-
-        <p>
-            {{ report.metadata_revision_analysis.missing_metadata | join(", ") }}
-        </p>
-
-        {% else %}
-
-        <p>No missing metadata fields detected.</p>
-
-        {% endif %}
-
-        <h4>Metadata & Revision Findings</h4>
-
-        <p>
-            <strong>Total findings:</strong>
-            {{ report.metadata_revision_analysis.finding_count }}
-        </p>
-
-        {% if report.metadata_revision_analysis.findings %}
-
-        {% for item in report.metadata_revision_analysis.findings %}
-
-        <div style="border: 1px solid #ccc; padding: 10px; margin: 10px 0;">
-
-            <h4>{{ item.type }}</h4>
-
-            <p>{{ item.description }}</p>
-
-        </div>
-
-        {% endfor %}
-
-        {% else %}
-
-        <p>No metadata or revision inconsistencies detected.</p>
-
-        {% endif %}
-
-
-        <hr>
-
-        <h2>Overall Forensic Risk Assessment</h2>
-
-        <div style="border: 1px solid #ccc; padding: 20px; margin: 15px 0; border-radius: 10px;">
-
-            <h3>
-                Risk Level:
-                {{ report.risk_assessment.level }}
-            </h3>
-
-            <h2>
-                {{ report.risk_assessment.score }} / 100
-            </h2>
-
-            <p>
-                Total indicators:
-                {{ report.risk_assessment.total_indicators }}
-            </p>
-
-            <h4>Reasons for Assessment</h4>
-
-            <ul>
-                {% for reason in report.risk_assessment.reasons %}
-                <li>{{ reason }}</li>
-                {% endfor %}
-            </ul>
-
-            <p style="font-size: 13px; color: #666;">
-                This score is based on heuristic checks and detected indicators.
-                It does not establish whether a document is authentic,
-                fraudulent or malicious.
-            </p>
-
-        </div>
-        <div style="text-align: center; margin: 25px 0;">
-            <a href="{{ url_for('integrity.download_forensic_report', report_id=report.report_id) }}"
-                class="download-report-btn">
-                Download Forensic Report
-            </a>
-        </div>
-
-
-        {% endif %}
-
-    </main>
-
+        <section class="detail-card" id="metadata">
+          <div class="detail-heading"><span class="detail-icon blue"><i class="bi bi-file-earmark-text"></i></span><div><h3>PDF Metadata</h3><p>Document properties and identifying information</p></div></div>
+          <div class="data-grid">
+            {% for key, value in report.metadata.items() %}
+            <div class="data-item"><span>{{ key|replace('_',' ')|title }}</span><b>{{ value or "Not available" }}</b></div>
+            {% endfor %}
+            <div class="data-item"><span>PDF version</span><b>{{ report.metadata_revision_analysis.pdf_version }}</b></div>
+            <div class="data-item"><span>File size</span><b>{{ "%.2f"|format(report.file_size / 1024) }} KB</b></div>
+            <div class="data-item"><span>Encrypted</span><b>{{ "Yes" if report.encrypted else "No" }}</b></div>
+            <div class="data-item"><span>Annotations present</span><b>{{ "Yes" if report.has_annotations else "No" }}</b></div>
+            <div class="data-item"><span>Creation date</span><b>{{ report.metadata_revision_analysis.creation_date }}</b></div>
+            <div class="data-item"><span>Modification date</span><b>{{ report.metadata_revision_analysis.modification_date }}</b></div>
+            <div class="data-item"><span>Possible revision indicators</span><b>{{ report.metadata_revision_analysis.revision_indicators }}</b></div>
+          </div>
+          <div class="subsection"><h4>Metadata & revision findings <span class="count-badge">{{ report.metadata_revision_analysis.finding_count }}</span></h4>
+            {% if report.metadata_revision_analysis.findings %}
+              {% for item in report.metadata_revision_analysis.findings %}<div class="finding-row"><b>{{ item.type }}</b><p>{{ item.description }}</p></div>{% endfor %}
+            {% else %}<div class="empty-result"><i class="bi bi-check-circle"></i> No metadata or revision inconsistencies detected.</div>{% endif %}
+          </div>
+          <div class="subsection"><h4>Missing metadata fields</h4><p class="plain-detail">{{ report.metadata_revision_analysis.missing_metadata|join(", ") if report.metadata_revision_analysis.missing_metadata else "No missing metadata fields detected." }}</p></div>
+        </section>
+
+        <section class="detail-card" id="structure">
+          <div class="detail-heading"><span class="detail-icon violet"><i class="bi bi-diagram-3"></i></span><div><h3>PDF Structure Analysis</h3><p>Objects, page dimensions, links and annotations</p></div></div>
+          <div class="data-grid compact-grid">
+            <div class="data-item"><span>Internal PDF objects</span><b>{{ report.structure.object_count }}</b></div>
+            <div class="data-item"><span>Total images</span><b>{{ report.structure.total_images }}</b></div>
+            <div class="data-item"><span>Total hyperlinks</span><b>{{ report.structure.total_links }}</b></div>
+            <div class="data-item"><span>Total annotations</span><b>{{ report.structure.total_annotations }}</b></div>
+            <div class="data-item"><span>Embedded files</span><b>{{ report.structure.embedded_files }}</b></div>
+            <div class="data-item"><span>PDF repaired on opening</span><b>{{ "Yes" if report.structure.was_repaired else "No" }}</b></div>
+          </div>
+          <div class="subsection"><h4>Page-wise analysis</h4><div class="table-wrap"><table><thead><tr><th>Page</th><th>Dimensions</th><th>Images</th><th>Links</th><th>Annotations</th></tr></thead><tbody>
+            {% for page in report.structure.page_details %}<tr><td>Page {{ page.page }}</td><td>{{ page.width }} × {{ page.height }}</td><td>{{ page.images }}</td><td>{{ page.links }}</td><td>{{ page.annotations }}</td></tr>{% endfor %}
+          </tbody></table></div></div>
+        </section>
+
+        <section class="detail-card" id="fonts">
+          <div class="detail-heading"><span class="detail-icon cyan"><i class="bi bi-fonts"></i></span><div><h3>Font & Formatting Analysis</h3><p>Font usage, size distribution and unusual formatting indicators</p></div><span class="count-badge">{{ report.font_analysis.anomaly_count }} findings</span></div>
+          <div class="data-grid compact-grid">
+            <div class="data-item"><span>Total text spans</span><b>{{ report.font_analysis.total_text_spans }}</b></div>
+            <div class="data-item"><span>Flagged spans</span><b>{{ report.font_analysis.anomaly_count }}</b></div>
+          </div>
+          <div class="subsection"><h4>Font usage</h4><div class="chip-list">{% for item in report.font_analysis.font_summary %}<span class="data-chip">{{ item.font }} <b>{{ item.count }}×</b></span>{% else %}<span class="muted">No font data available.</span>{% endfor %}</div></div>
+          <div class="subsection"><h4>Font size distribution</h4><div class="chip-list">{% for item in report.font_analysis.size_summary %}<span class="data-chip">{{ item.size }} pt <b>{{ item.count }}×</b></span>{% else %}<span class="muted">No font size data available.</span>{% endfor %}</div></div>
+          <div class="subsection"><h4>Potential formatting anomalies</h4>
+            {% if report.font_analysis.anomalies %}{% for item in report.font_analysis.anomalies %}<div class="finding-row"><div class="finding-top"><b>Page {{ item.page }}</b><span class="soft-tag">Review</span></div><p class="quoted-text">{{ item.text }}</p><p>Font: {{ item.font }} · Size: {{ item.size }} pt</p><p>Reasons: {{ item.reasons|join(", ") }}</p></div>{% endfor %}
+            {% else %}<div class="empty-result"><i class="bi bi-check-circle"></i> No formatting anomalies detected by these checks.</div>{% endif %}
+          </div>
+        </section>
+
+        <section class="detail-card" id="actions">
+          <div class="detail-heading"><span class="detail-icon amber"><i class="bi bi-shield-exclamation"></i></span><div><h3>JavaScript & Suspicious PDF Actions</h3><p>Document scripts and potentially executable action references</p></div><span class="count-badge">{{ report.action_analysis.finding_count }} findings</span></div>
+          {% if report.action_analysis.findings %}{% for item in report.action_analysis.findings %}<div class="finding-row"><div class="finding-top"><b>{{ item.type }}</b><span class="risk-level risk-{{ item.risk|lower }}">{{ item.risk }} risk</span></div><p>{{ item.description }}</p><small>Location: {{ item.location }}</small></div>{% endfor %}
+          {% else %}<div class="empty-result"><i class="bi bi-check-circle"></i> No suspicious action references detected.</div>{% endif %}
+        </section>
+
+        <section class="detail-card" id="text-analysis">
+          <div class="detail-heading"><span class="detail-icon pink"><i class="bi bi-text-paragraph"></i></span><div><h3>Text Overlay & Duplicate Text Analysis</h3><p>Overlapping text spans and duplicate text positions</p></div><span class="count-badge">{{ report.text_analysis.finding_count }} findings</span></div>
+          <div class="data-grid compact-grid"><div class="data-item"><span>Duplicate text findings</span><b>{{ report.text_analysis.duplicate_count }}</b></div><div class="data-item"><span>Overlapping text findings</span><b>{{ report.text_analysis.overlap_count }}</b></div></div>
+          {% if report.text_analysis.findings %}{% for item in report.text_analysis.findings %}<div class="finding-row"><div class="finding-top"><b>{{ item.type }}</b><span class="soft-tag">Page {{ item.page }}</span></div><p>First text: {{ item.text_1 }}</p><p>Second text: {{ item.text_2 }}</p><p>Overlap: {{ item.overlap }}%</p><small>{{ item.description }}</small></div>{% endfor %}
+          {% else %}<div class="empty-result"><i class="bi bi-check-circle"></i> No significant text overlaps or duplicates detected.</div>{% endif %}
+        </section>
+
+        <section class="detail-card" id="images">
+          <div class="detail-heading"><span class="detail-icon pink"><i class="bi bi-images"></i></span><div><h3>Image Forensics</h3><p>Embedded image inventory and repeated image indicators</p></div></div>
+          <div class="data-grid compact-grid"><div class="data-item"><span>Total images</span><b>{{ report.image_analysis.total_images }}</b></div><div class="data-item"><span>Unique images</span><b>{{ report.image_analysis.unique_images }}</b></div><div class="data-item"><span>Repeated images</span><b>{{ report.image_analysis.duplicate_count }}</b></div></div>
+          {% if report.image_analysis.images %}<div class="table-wrap"><table><thead><tr><th>Image</th><th>Page</th><th>Object</th><th>Dimensions</th><th>Format</th><th>Size</th><th>Duplicate</th></tr></thead><tbody>{% for image in report.image_analysis.images %}<tr><td>Image {{ loop.index }}</td><td>{{ image.page }}</td><td>{{ image.xref }}</td><td>{{ image.width }} × {{ image.height }}</td><td>{{ image.format }}</td><td>{{ "%.2f"|format(image.size / 1024) }} KB</td><td>{{ "Yes" if image.duplicate else "No" }}{% if image.duplicate %}<small class="table-sub"> of {{ image.duplicate_of }}</small>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+          {% else %}<div class="empty-result"><i class="bi bi-info-circle"></i> No embedded images found.</div>{% endif %}
+        </section>
+
+        <section class="detail-card" id="attachments">
+          <div class="detail-heading"><span class="detail-icon amber"><i class="bi bi-paperclip"></i></span><div><h3>Embedded Attachment Analysis</h3><p>Files embedded within the PDF document</p></div></div>
+          <div class="data-grid compact-grid"><div class="data-item"><span>Total attachments</span><b>{{ report.attachment_analysis.total_attachments }}</b></div><div class="data-item"><span>Potentially risky extensions</span><b>{{ report.attachment_analysis.risky_count }}</b></div></div>
+          {% if report.attachment_analysis.attachments %}{% for attachment in report.attachment_analysis.attachments %}<div class="finding-row"><div class="finding-top"><b><i class="bi bi-file-earmark"></i> {{ attachment.filename }}</b>{% if attachment.potentially_risky %}<span class="risk-level risk-high">Potentially risky</span>{% else %}<span class="risk-level risk-low">No risky extension flag</span>{% endif %}</div><p>Extension: {{ attachment.extension }} · Size: {% if attachment.size is not none %}{{ "%.2f"|format(attachment.size / 1024) }} KB{% else %}Not available{% endif %}</p><small>Description: {{ attachment.description or "Not available" }}</small></div>{% endfor %}
+          {% else %}<div class="empty-result"><i class="bi bi-check-circle"></i> No embedded attachments found.</div>{% endif %}
+        </section>
+
+        <section class="detail-card risk-detail" id="risk">
+          <div class="detail-heading"><span class="detail-icon violet"><i class="bi bi-shield-check"></i></span><div><h3>Overall Forensic Risk Assessment</h3><p>Summary of indicators identified by the heuristic checks</p></div></div>
+          <div class="risk-result"><div><span class="summary-label">RISK CLASSIFICATION</span><h2>{{ report.risk_assessment.level }} risk</h2><p>{{ report.risk_assessment.score }} / 100</p></div><div class="risk-track large"><span style="width:{{ report.risk_assessment.score }}%"></span></div></div>
+          <h4>Reasons for assessment</h4>
+          <ul class="reason-list">{% for reason in report.risk_assessment.reasons %}<li>{{ reason }}</li>{% endfor %}</ul>
+          <p class="disclaimer"><i class="bi bi-info-circle"></i> This score is based on heuristic checks and detected indicators. It does not establish whether a document is authentic, fraudulent or malicious.</p>
+          <a class="download-report-btn" href="{{ url_for('integrity.download_forensic_report', report_id=report.report_id) }}"><i class="bi bi-download"></i> Download forensic report</a>
+        </section>
+      </section>
+      {% else %}
+      <section class="empty-welcome"><span><i class="bi bi-file-earmark-lock"></i></span><div><h3>Ready for document inspection</h3><p>Choose a PDF above. Your forensic findings and risk assessment will appear here after analysis.</p></div></section>
+      {% endif %}
+
+      <footer class="footer-note">ForensiQ · PDF Integrity & Forensics · Findings are heuristic indicators, not definitive proof of manipulation.</footer>
+    </div>
+  </main>
+</div>
+<script src="{{ url_for('static', filename='forensic-dashboard.js') }}"></script>
 </body>
-
 </html>
