@@ -64,6 +64,14 @@
           <a class="download-report-btn" href="{{ url_for('integrity.download_forensic_report', report_id=report.report_id) }}"><i class="bi bi-download"></i> Download report</a>
         </div>
 
+        <section class="detail-card risk-detail" id="risk">
+          <div class="detail-heading"><span class="detail-icon violet"><i class="bi bi-shield-check"></i></span><div><h3>Overall Forensic Risk Assessment</h3><p>Summary of indicators identified by the heuristic checks</p></div></div>
+          <div class="risk-result"><div><span class="summary-label">RISK CLASSIFICATION</span><h2>{{ report.risk_assessment.level }} risk</h2><p>{{ report.risk_assessment.score }} / 100</p></div><div class="risk-track large"><span style="width:{{ report.risk_assessment.score }}%"></span></div></div>
+          <h4>Reasons for assessment</h4>
+          <ul class="reason-list">{% for reason in report.risk_assessment.reasons %}<li>{{ reason }}</li>{% endfor %}</ul>
+          <p class="disclaimer"><i class="bi bi-info-circle"></i> This score is based on heuristic checks and detected indicators. It does not establish whether a document is authentic, fraudulent or malicious.</p>
+        </section>
+
         <div class="summary-grid">
           <article class="summary-card risk-summary">
             <div class="summary-label">OVERALL RISK SCORE</div>
@@ -163,14 +171,7 @@
           {% else %}<div class="empty-result"><i class="bi bi-check-circle"></i> No embedded attachments found.</div>{% endif %}
         </section>
 
-        <section class="detail-card risk-detail" id="risk">
-          <div class="detail-heading"><span class="detail-icon violet"><i class="bi bi-shield-check"></i></span><div><h3>Overall Forensic Risk Assessment</h3><p>Summary of indicators identified by the heuristic checks</p></div></div>
-          <div class="risk-result"><div><span class="summary-label">RISK CLASSIFICATION</span><h2>{{ report.risk_assessment.level }} risk</h2><p>{{ report.risk_assessment.score }} / 100</p></div><div class="risk-track large"><span style="width:{{ report.risk_assessment.score }}%"></span></div></div>
-          <h4>Reasons for assessment</h4>
-          <ul class="reason-list">{% for reason in report.risk_assessment.reasons %}<li>{{ reason }}</li>{% endfor %}</ul>
-          <p class="disclaimer"><i class="bi bi-info-circle"></i> This score is based on heuristic checks and detected indicators. It does not establish whether a document is authentic, fraudulent or malicious.</p>
-          <a class="download-report-btn" href="{{ url_for('integrity.download_forensic_report', report_id=report.report_id) }}"><i class="bi bi-download"></i> Download forensic report</a>
-        </section>
+
       </section>
       {% else %}
       <section class="empty-welcome"><span><i class="bi bi-file-earmark-lock"></i></span><div><h3>Ready for document inspection</h3><p>Choose a PDF above. Your forensic findings and risk assessment will appear here after analysis.</p></div></section>
