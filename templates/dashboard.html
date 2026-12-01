@@ -1,64 +1,95 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>PDF Toolkit | Home</title>
-
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='style.css') }}">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#080f20">
+  <title>PDF Toolkit | Workspace</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
+<body class="toolkit-home">
+  <div class="toolkit-shell">
+    <aside class="toolkit-sidebar">
+      <a class="toolkit-brand" href="{{ url_for('home') }}">
+        <span class="toolkit-brand-icon"><i class="bi bi-file-earmark-pdf-fill"></i></span>
+        <span>PDF <b>Toolkit</b></span>
+      </a>
+      <div class="toolkit-nav-label">WORKSPACE</div>
+      <a class="toolkit-nav active" href="{{ url_for('home') }}"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
+      <div class="toolkit-nav-label">PDF TOOLS</div>
+      <a class="toolkit-nav" href="{{ url_for('merge_tool') }}"><i class="bi bi-files"></i> PDF Merger</a>
+      <a class="toolkit-nav" href="{{ url_for('editor.pdf_editor') }}"><i class="bi bi-pencil-square"></i> PDF Editor</a>
+      <a class="toolkit-nav" href="{{ url_for('integrity.integrity_home') }}"><i class="bi bi-shield-check"></i> ForensiQ</a>
+      <div class="toolkit-sidebar-note">
+        <span class="toolkit-status-dot"></span>
+        <div><b>Workspace ready</b><small>Choose a tool to get started</small></div>
+      </div>
+    </aside>
 
-<body>
+    <main class="toolkit-main">
+      <header class="toolkit-topbar">
+        <div class="toolkit-breadcrumb">Workspace <i class="bi bi-chevron-right"></i> <b>Dashboard</b></div>
+        <div class="toolkit-operational"><span class="toolkit-status-dot"></span> Local workspace</div>
+      </header>
 
-    <main class="container dashboard">
-
-        <h1>PDF Toolkit</h1>
-
-        <p class="subtitle">
-            Your all-in-one workspace for managing PDF documents.
-        </p>
-
-        <div class="tool-grid">
-
-            <a href="{{ url_for('merge_tool') }}" class="tool-card">
-                <div class="tool-icon">📑</div>
-                <h2>PDF Merger</h2>
-                <p>Merge multiple PDFs and select specific pages.</p>
-                <span class="tool-status">Available →</span>
-            </a>
-
-            <a href="{{ url_for('editor.pdf_editor') }}"
-               class="tool-card">
-                <div class="tool-icon">📝</div>
-                <h2>PDF Editor</h2>
-                <p>Upload and preview your PDF documents.</p>
-                <span class="tool-status">Available →</span>
-            </a>
-
-            <div class="tool-card coming-soon">
-                <div class="tool-icon">📚</div>
-                <h2>Page Organizer</h2>
-                <p>Reorder, organize and manage PDF pages.</p>
-                <span class="tool-status">Coming Soon</span>
-            </div>
-
-            <div class="tool-card coming-soon">
-                <div class="tool-icon">📦</div>
-                <h2>PDF Compressor</h2>
-                <p>Reduce PDF file size while maintaining quality.</p>
-                <span class="tool-status">Coming Soon</span>
-            </div>
-
+      <section class="toolkit-welcome">
+        <div>
+          <div class="toolkit-eyebrow">YOUR DOCUMENT WORKSPACE</div>
+          <h1>Everything you need to<br><span>work with PDFs.</span></h1>
+          <p>Merge documents, make edits, and inspect PDF integrity — all from one place.</p>
         </div>
+        <div class="toolkit-hero-art" aria-hidden="true">
+          <div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div>
+          <div class="hero-file"><i class="bi bi-file-earmark-pdf-fill"></i><span>PDF</span></div>
+          <i class="bi bi-stars hero-spark spark-one"></i><i class="bi bi-plus-lg hero-spark spark-two"></i>
+        </div>
+      </section>
 
-        <footer>
-            PDF Toolkit | All your PDF tools in one place.
-        </footer>
+      <section class="toolkit-section-heading">
+        <div><div class="toolkit-eyebrow">TOOLS & UTILITIES</div><h2>Choose your workspace</h2></div>
+        <span class="toolkit-count">03 MODULES</span>
+      </section>
 
+      <section class="toolkit-module-grid">
+        <a class="toolkit-module merger-module" href="{{ url_for('merge_tool') }}">
+          <div class="module-topline"><span class="module-icon"><i class="bi bi-files"></i></span><span class="module-arrow"><i class="bi bi-arrow-up-right"></i></span></div>
+          <div class="module-tag">DOCUMENT MANAGEMENT</div>
+          <h3>PDF Merger</h3>
+          <p>Combine multiple PDF documents into a single file. Select specific pages and control the order of your merged output.</p>
+          <div class="module-features"><span><i class="bi bi-check2"></i> Multiple files</span><span><i class="bi bi-check2"></i> Page selection</span></div>
+          <div class="module-cta">Open PDF Merger <i class="bi bi-arrow-right"></i></div>
+        </a>
+
+        <a class="toolkit-module editor-module" href="{{ url_for('editor.pdf_editor') }}">
+          <div class="module-topline"><span class="module-icon"><i class="bi bi-pencil-square"></i></span><span class="module-arrow"><i class="bi bi-arrow-up-right"></i></span></div>
+          <div class="module-tag">DOCUMENT EDITING</div>
+          <h3>PDF Editor</h3>
+          <p>Upload a PDF, inspect its pages, and use the available editing workspace to work with your document.</p>
+          <div class="module-features"><span><i class="bi bi-check2"></i> PDF upload</span><span><i class="bi bi-check2"></i> Page preview</span></div>
+          <div class="module-cta">Open PDF Editor <i class="bi bi-arrow-right"></i></div>
+        </a>
+
+        <a class="toolkit-module forensic-module" href="{{ url_for('integrity.integrity_home') }}">
+          <div class="module-topline"><span class="module-icon"><i class="bi bi-shield-lock"></i></span><span class="module-arrow"><i class="bi bi-arrow-up-right"></i></span></div>
+          <div class="module-tag">PDF INTEGRITY & DIGITAL FORENSICS</div>
+          <h3>ForensiQ</h3>
+          <p>Examine PDF metadata, structure, fonts, text overlaps, actions, images and attachments. Review heuristic risk indicators and generate a forensic report.</p>
+          <div class="module-features"><span><i class="bi bi-check2"></i> Integrity analysis</span><span><i class="bi bi-check2"></i> Forensic report</span></div>
+          <div class="module-cta">Open ForensiQ <i class="bi bi-arrow-right"></i></div>
+        </a>
+      </section>
+
+      <section class="toolkit-info-strip">
+        <div class="info-strip-icon"><i class="bi bi-laptop"></i></div>
+        <div><b>One workspace. Three focused tools.</b><p>Choose a module above to open its dedicated interface.</p></div>
+        <span class="local-chip"><i class="bi bi-lock-fill"></i> Runs locally</span>
+      </section>
+      <footer class="toolkit-footer">PDF Toolkit <span>·</span> Unified PDF workspace</footer>
     </main>
-
+  </div>
 </body>
 </html>
